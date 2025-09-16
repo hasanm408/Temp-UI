@@ -1,0 +1,93 @@
+export component MainWindow inherits Window {
+    width: 400px;
+    height: 300px;
+    title: "Clean Slate";
+
+    in-out property <bool> logged_in: false;
+    in-out property <bool> wiping: false;
+    in-out property <int> progress: 0;
+    in-out property <string> selected_device: "";
+
+    // Use VerticalLayout to stack pages, ensuring they don't overlap
+    VerticalLayout {
+        alignment: center;
+        LoginPage { visible: !root.logged_in; }
+        DeviceListPage { visible: root.logged_in && root.selected_device == "" && !root.wiping; }
+        WarningDialog { device_name: root.selected_device; visible: root.logged_in && root.selected_device != "" && !root.wiping; }
+        WipeScreen { progress: root.progress; visible: root.logged_in && root.wiping; }
+    }
+}
+
+component LoginPage inherits Rectangle {
+    width: 300px; height: 200px;
+    background: white;
+    border-width: 1px;
+    VerticalLayout {
+        spacing: 20px;
+        alignment: center;
+        Text { text: "Welcome to Clean Slate"; font-size: 24px; }
+        Button {
+            text: "Login with Subscription";
+            clicked => { root.logged_in = true; }
+        }
+    }
+}
+
+component DeviceListPage inherits Rectangle {
+    width: 300px; height: 200px;
+    background: white;
+    border-width: 1px;
+    VerticalLayout {
+        spacing: 10px;
+        alignment: center;
+        Text { text: "Your Devices"; font-size: 20px; }
+        Button { text: "Device 1"; clicked => { root.selected_device = "Device 1"; } }
+        Button { text: "Device 2"; clicked => { root.selected_device = "Device 2"; } }
+    }
+}
+
+component WarningDialog inherits Rectangle {
+    width: 300px; height: 150px;
+    background: white;
+    border-width: 1px;
+    in property <string> device_name;
+
+    VerticalLayout {
+        spacing: 10px;
+        alignment: center;
+        Text { text: "⚠ Are you sure you want to wipe " + device_name + "?"; color: red; font-size: 18px; }
+        HorizontalLayout {
+            spacing: 10px;
+            Button {
+                text: "Yes";
+                clicked => {
+                    root.wiping = true;
+                    root.progress = 0;
+                }
+            }
+            Button {
+                text: "No";
+                clicked => { root.selected_device = ""; }
+            }
+        }
+    }
+}
+
+component WipeScreen inherits Rectangle {
+    width: 300px; height: 200px;
+    background: white;
+    border-width: 1px;
+    in-out property <int> progress;
+
+    VerticalLayout {
+        spacing: 15px;
+        alignment: center;
+        Text { text: "Wiping in progress..."; font-size: 18px; }
+        ProgressBar {
+            value: root.progress;
+            width: 250px;
+            maximum: 100;
+        }
+        Text { text: root.progress + "% completed"; }
+    }
+}
