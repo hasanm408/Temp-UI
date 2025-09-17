@@ -1,0 +1,231 @@
+import { Button, VerticalBox, HorizontalBox, LineEdit, ListView } from "std-widgets.slint";
+
+export struct Device {
+    id: string,
+    name: string,
+    type_: string,
+    size: string,
+    selected: bool,
+}
+
+export component MainWindow inherits Window {
+    title: "Clean Slate - Secure Data Wiping";
+    width: 800px;
+    height: 600px;
+
+    // Properties for state management (must be `in` so Rust can set them)
+       in-out property <bool> is-logged-in: false;
+       in-out property <bool> show-devices: false;
+       in-out property <bool> show-wiping: false;
+       in-out property <string> current-user: "";
+       in-out property <[Device]> devices: [];
+       in-out property <int> wiping-progress: 0;
+       in-out property <string> wiping-status: "";
+
+
+    // Callbacks
+    callback login(string, string);
+    callback load-devices();
+    callback start-wiping();
+    callback device-selected(int, bool);
+
+    VerticalBox {
+        padding: 20px;
+        spacing: 20px;
+
+        // Header
+        Text {
+            text: "Clean Slate - Secure Data Wiping Platform";
+            font-size: 24px;
+            horizontal-alignment: center;
+        }
+
+        // Login Screen
+        if !is-logged-in: VerticalBox {
+            spacing: 20px;
+
+            Text {
+                text: "Welcome to Clean Slate";
+                font-size: 20px;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "Please login to access your subscription";
+                horizontal-alignment: center;
+            }
+
+            HorizontalBox {
+                spacing: 10px;
+                alignment: center;
+
+                username-input := LineEdit {
+                    placeholder-text: "Username";
+                    preferred-width: 150px;
+                }
+
+                password-input := LineEdit {
+                    placeholder-text: "Password";
+                    input-type: password;
+                    preferred-width: 150px;
+                }
+
+                Button {
+                    text: "Login";
+                    clicked => {
+                        root.login(username-input.text, password-input.text);
+                    }
+                }
+            }
+        }
+
+        // Dashboard
+        if is-logged-in && !show-devices && !show-wiping: VerticalBox {
+            spacing: 20px;
+
+            Text {
+                text: "Welcome back, " + current-user + "!";
+                font-size: 20px;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "Your subscription is active ✅";
+                horizontal-alignment: center;
+            }
+
+            Button {
+                text: "View My Devices";
+                clicked => {
+                    root.show-devices = true;
+                    root.load-devices();
+                }
+            }
+        }
+
+        // Device Selection
+        if show-devices && !show-wiping: VerticalBox {
+            spacing: 20px;
+
+            HorizontalBox {
+                alignment: space-between;
+
+                Text {
+                    text: "Select Devices to Wipe";
+                    font-size: 18px;
+                }
+
+                Button {
+                    text: "← Back";
+                    clicked => {
+                        root.show-devices = false;
+                    }
+                }
+            }
+
+            // Device List
+            for device[index] in devices: HorizontalBox {
+                spacing: 10px;
+                padding: 10px;
+
+                Text {
+                    text: device.selected ? "☑️" : "☐";
+                    font-size: 16px;
+                }
+
+                VerticalBox {
+                    Text {
+                        text: device.name;
+                        font-weight: 600;
+                    }
+
+                    Text {
+                        text: device.type_ + " - " + device.size;
+                        font-size: 12px;
+                    }
+                }
+
+                Text {
+                    text: device.id;
+                    font-size: 12px;
+                }
+
+                TouchArea {
+                    clicked => {
+                        root.device-selected(index, !device.selected);
+                    }
+                }
+            }
+
+            // Warning
+            VerticalBox {
+                spacing: 10px;
+                padding: 15px;
+
+                Text {
+                    text: "⚠️ WARNING: Data cannot be recovered after wiping!";
+                    font-size: 14px;
+                    horizontal-alignment: center;
+                }
+
+                HorizontalBox {
+                    spacing: 20px;
+                    alignment: center;
+
+                    Button {
+                        text: "Cancel";
+                        clicked => {
+                            root.show-devices = false;
+                        }
+                    }
+
+                    Button {
+                        text: "Start Wiping";
+                        clicked => {
+                            root.show-wiping = true;
+                            root.start-wiping();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Wiping Progress
+        if show-wiping: VerticalBox {
+            spacing: 20px;
+            alignment: center;
+
+            Text {
+                text: "🔄 Wiping in Progress...";
+                font-size: 20px;
+                horizontal-alignment: center;
+            }
+
+            Rectangle {
+                height: 30px;
+                width: 300px;
+                background: #e0e0e0;
+                border-radius: 15px;
+
+                Rectangle {
+                    width: parent.width * (wiping-progress / 100.0);
+                    height: parent.height;
+                    background: #4caf50;
+                    border-radius: parent.border-radius;
+                }
+            }
+
+            Text {
+                text: wiping-progress + "% Complete";
+                font-size: 16px;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: wiping-status;
+                font-size: 14px;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}
