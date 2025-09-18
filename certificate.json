@@ -1,0 +1,8 @@
+{
+  "device_id": "SN12345-XYZ",
+  "owner": "Ramalingam",
+  "wipe_method": "DoD 5220.22-M",
+  "issued_at": "2025-09-17T10:30:00Z",
+  "issuer_public_key": "IMxwcPoqRDoYQPeLKBQtaw4b3aToD9Sa4XJTTjoQj8c=",
+  "issuer_signature": "dgrtbn3MbfDIj8Za7loQNvCusVISe8RkuJNkGm6YgATsAh/Gar8KAGOao94cRDZudvbOj48GRF0Va8E/UBnNCA=="
+}
