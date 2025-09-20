@@ -257,6 +257,8 @@ export component MainWindow inherits Window {
     in-out property <User> current-user;
     in-out property <[Device]> devices: [];
     in-out property <[Device]> filtered-devices: [];
+    in-out property <int> selected-device-index: -1;
+    in-out property <bool> show-confirm-dialog: false;
     in-out property <int> wiping-progress: 0;
     in-out property <string> wiping-status: "";
     in-out property <ViewMode> device-view-mode: ViewMode.list;
@@ -273,6 +275,7 @@ export component MainWindow inherits Window {
     callback load-devices();
     callback start-wiping();
     callback device-selected(int, bool);
+    callback confirm-wipe(int);
     callback search-devices(string);
     callback filter-devices(string);
     callback change-view-mode(ViewMode);
@@ -1008,13 +1011,76 @@ export component MainWindow inherits Window {
                                         view-mode: device-view-mode;
 
                                         device-clicked => {
-                                            // Handle device details
+                                            root.selected-device-index = index;
+                                            root.show-confirm-dialog = true;
                                         }
 
                                         selection-changed(selected) => {
+                                            // Only allow one device to be selected at a time
                                             root.device-selected(index, selected);
                                         }
                                     }
+                    // Confirmation Dialog for Wipe
+                    if show-confirm-dialog && selected-device-index >= 0: Rectangle {
+                        width: 420px;
+                        height: 220px;
+                        border-radius: 18px;
+                        background: @linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+                        border-color: #f59e0b;
+                        border-width: 2px;
+                        drop-shadow-color: #f59e0b;
+                        drop-shadow-blur: 16px;
+                        // Centering handled by parent layout alignment
+                        z: 100;
+
+                        VerticalBox {
+                            padding: 32px;
+                            spacing: 24px;
+                            alignment: center;
+
+                            Text {
+                                text: "Wipe Data Confirmation";
+                                font-size: 22px;
+                                font-weight: 700;
+                                color: #92400e;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Are you sure you want to wipe all data on device '" + filtered-devices[selected-device-index].name + "'? This action cannot be undone.";
+                                font-size: 16px;
+                                color: #92400e;
+                                horizontal-alignment: center;
+                            }
+
+                            HorizontalBox {
+                                spacing: 24px;
+                                alignment: center;
+
+                                ModernButton {
+                                    text: "Cancel";
+                                    bg-color: #6b7280;
+                                    hover-color: #4b5563;
+                                    clicked => {
+                                        root.show-confirm-dialog = false;
+                                        root.selected-device-index = -1;
+                                    }
+                                }
+
+                                ModernButton {
+                                    text: "Wipe Data";
+                                    bg-color: #dc2626;
+                                    hover-color: #b91c1c;
+                                    clicked => {
+                                        root.show-confirm-dialog = false;
+                                        root.show-wiping = true;
+                                        root.start-wiping();
+                                        root.confirm-wipe(selected-device-index);
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                                     if filtered-devices.length == 0: Rectangle {
                                         height: 200px;
