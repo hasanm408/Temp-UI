@@ -1,0 +1,1694 @@
+import { Button, VerticalBox, HorizontalBox, LineEdit, ListView, CheckBox, ComboBox, ScrollView, TabWidget, ProgressIndicator } from "std-widgets.slint";
+
+export struct Device {
+    id: string,
+    name: string,
+    type_: string,
+    size: string,
+    health: string,
+    temperature: string,
+    selected: bool,
+    is_system: bool,
+}
+
+export struct User {
+    username: string,
+    email: string,
+    subscription_type: string,
+    subscription_expires: string,
+    devices_limit: int,
+}
+
+export enum ViewMode {
+    list,
+    grid,
+    detailed
+}
+
+// Custom styled components
+component GradientCard {
+    in property <string> title: "";
+    in property <string> subtitle: "";
+    in property <color> start-color: #667eea;
+    in property <color> end-color: #764ba2;
+
+    Rectangle {
+        border-radius: 16px;
+        background: @linear-gradient(135deg, start-color 0%, end-color 100%);
+        drop-shadow-color: rgba(0, 0, 0, 0.1);
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 8px;
+
+        VerticalBox {
+            padding: 24px;
+            spacing: 8px;
+
+            Text {
+                text: title;
+                font-size: 20px;
+                font-weight: 700;
+                color: white;
+            }
+
+            Text {
+                text: subtitle;
+                font-size: 14px;
+                color: rgba(255, 255, 255, 0.8);
+            }
+        }
+    }
+}
+
+component ModernButton {
+    in property <string> text: "";
+    in property <color> bg-color: #4f46e5;
+    in property <color> hover-color: #3730a3;
+    in property <bool> enabled: true;
+
+    callback clicked();
+
+    Rectangle {
+        height: 48px;
+        border-radius: 12px;
+        background: touch-area.has-hover ? hover-color : bg-color;
+        animate background { duration: 200ms; }
+        opacity: enabled ? 1.0 : 0.5;
+
+        touch-area := TouchArea {
+
+            clicked => { root.clicked(); }
+        }
+
+        Text {
+            text: root.text;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component StatusBadge {
+    in property <string> text: "";
+    in property <color> bg-color: #10b981;
+
+    Rectangle {
+        height: 28px;
+        border-radius: 14px;
+        background: bg-color;
+
+        Text {
+            text: root.text;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component DeviceCard {
+    in property <Device> device;
+    in property <ViewMode> view-mode: ViewMode.list;
+
+    callback device-clicked();
+    callback selection-changed(bool);
+
+    Rectangle {
+        border-radius: 16px;
+        background: touch-area.has-hover ? @linear-gradient(135deg, #e0e7ff 0%, #f3f4f6 100%) : white;
+        border-color: device.selected ? #4f46e5 : #e5e7eb;
+        border-width: device.selected ? 2px : 1px;
+        drop-shadow-color: rgba(76, 81, 191, 0.08);
+        drop-shadow-blur: 12px;
+        drop-shadow-offset-y: 4px;
+        animate border-color { duration: 200ms; }
+
+        HorizontalBox {
+            padding: 18px;
+            spacing: 18px;
+
+            // Device Icon
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 12px;
+                background: device.type_ == "SSD" ? @linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%) :
+                           device.type_ == "HDD" ? @linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%) :
+                           device.type_ == "USB" ? @linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%) : @linear-gradient(135deg, #6b7280 0%, #9ca3af 100%);
+
+                Text {
+                    text: device.type_ == "SSD" ? "💾" :
+                          device.type_ == "HDD" ? "🗄️" :
+                          device.type_ == "USB" ? "🔌" : "💿";
+                    font-size: 28px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Device Info
+            VerticalBox {
+                spacing: 6px;
+
+                HorizontalBox {
+                    spacing: 10px;
+                    alignment: start;
+
+                    Text {
+                        text: device.name;
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: #1f2937;
+                    }
+
+                    StatusBadge {
+                        text: device.health;
+                        bg-color: device.health == "Good" ? #10b981 :
+                                 device.health == "Warning" ? #f59e0b : #ef4444;
+                    }
+                }
+
+                Text {
+                    text: device.type_ + " • " + device.size + " • " + device.temperature;
+                    font-size: 15px;
+                    color: #6b7280;
+                }
+
+                Text {
+                    text: "ID: " + device.id;
+                    font-size: 13px;
+                    color: #9ca3af;
+                }
+
+                if device.is-system: Rectangle {
+                    height: 24px;
+                    border-radius: 12px;
+                    background: #fef3c7;
+
+                    Text {
+                        text: "⚠️ System Device";
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #92400e;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Selection Checkbox
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 6px;
+                background: device.selected ? #4f46e5 : #f3f4f6;
+                border-color: device.selected ? #4f46e5 : #d1d5db;
+                border-width: 2px;
+
+                if device.selected: Text {
+                    text: "✓";
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: white;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    clicked => {
+                        root.selection-changed(!device.selected);
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 2px;
+            background: #f3f4f6;
+            opacity: 0.7;
+            y: parent.height - 2px;
+            x: 0px;
+            width: parent.width;
+        }
+
+        touch-area := TouchArea {
+            clicked => { root.device-clicked(); }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Clean Slate Pro - Advanced Data Wiping Platform";
+    width: 1200px;
+    height: 600px;
+    background: @radial-gradient(circle, #a5b4fc 0%, #6366f1 60%, #312e81 100%);
+
+    // Enhanced state management
+    in-out property <int> wipe-warning-stage: 0;
+    in-out property <bool> is-logged-in: false;
+    in-out property <bool> show-signup: false;
+    in-out property <bool> show-devices: false;
+    in-out property <bool> show-wiping: false;
+    in-out property <bool> show-settings: false;
+    in-out property <string> current-view: "login";
+    in-out property <User> current-user;
+    in-out property <[Device]> devices: [];
+    in-out property <[Device]> filtered-devices: [];
+    in-out property <int> selected-device-index: -1;
+    in-out property <bool> show-confirm-dialog: false;
+    in-out property <int> wiping-progress: 0;
+    in-out property <string> wiping-status: "";
+    in-out property <ViewMode> device-view-mode: ViewMode.list;
+    in-out property <string> search-query: "";
+    in-out property <string> device-filter: "All";
+    in-out property <string> login-error: "";
+    in-out property <string> signup-error: "";
+    in-out property <bool> has-subscription: false;
+
+    // Enhanced callbacks
+    callback login(string, string);
+    callback signup(string, string, string);
+    callback logout();
+    callback load-devices();
+    callback start-wiping();
+    callback device-selected(int, bool);
+    callback confirm-wipe(int);
+    callback search-devices(string);
+    callback filter-devices(string);
+    callback change-view-mode(ViewMode);
+    callback validate-subscription(string);
+    callback refresh-devices();
+
+    VerticalBox {
+        padding: 0px;
+        spacing: 0px;
+
+        // Modern Navigation Bar
+        if is-logged-in: Rectangle {
+            height: 80px;
+            background: @linear-gradient(90deg, #f3f4f6 0%, #e0e7ff 100%);
+            drop-shadow-color: #6366f1;
+            drop-shadow-blur: 16px;
+            drop-shadow-offset-y: 4px;
+
+            HorizontalBox {
+                padding-left: 32px;
+                padding-right: 32px;
+                spacing: 32px;
+                alignment: space-between;
+
+                // Logo and Title
+                HorizontalBox {
+                    spacing: 16px;
+                    alignment: start;
+
+                    Rectangle {
+                        width: 48px;
+                        height: 48px;
+                        border-radius: 12px;
+                        background: @radial-gradient(circle, #6366f1 0%, #a5b4fc 100%);
+                        drop-shadow-color: #6366f1;
+                        drop-shadow-blur: 8px;
+
+                        Text {
+                            text: "🛡️";
+                            font-size: 28px;
+                            font-family: "Segoe UI Emoji";
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Text {
+                        text: "Clean Slate Pro";
+                        font-size: 26px;
+                        font-weight: 900;
+                        // font-family removed (not supported in Slint)
+                        color: #312e81;
+                        vertical-alignment: center;
+                        letter-spacing: 1px;
+                        // shadow-color and shadow-blur removed (not supported in Slint)
+                    }
+                }
+
+                // Navigation Menu
+                HorizontalBox {
+                    spacing: 8px;
+                    alignment: center;
+
+                    nav-devices := Rectangle {
+                        width: 120px;
+                        height: 40px;
+                        border-radius: 8px;
+                        background: show-devices ? #4f46e5 : transparent;
+
+                        Text {
+                            text: "My Devices";
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: show-devices ? white : #6b7280;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.show-devices = true;
+                                root.show-settings = false;
+                                root.load-devices();
+                            }
+                        }
+                    }
+
+                    nav-settings := Rectangle {
+                        width: 100px;
+                        height: 40px;
+                        border-radius: 8px;
+                        background: show-settings ? #4f46e5 : transparent;
+
+                        Text {
+                            text: "Settings";
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: show-settings ? white : #6b7280;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.show-settings = true;
+                                root.show-devices = false;
+                            }
+                        }
+                    }
+                }
+
+                // User Menu
+                HorizontalBox {
+                    spacing: 16px;
+                    alignment: center;
+
+                    VerticalBox {
+                        spacing: 2px;
+
+                        Text {
+                            text: current-user.username;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: #1f2937;
+                            horizontal-alignment: right;
+                        }
+
+                        Text {
+                            text: current-user.subscription-type + " Plan";
+                            font-size: 12px;
+                            color: #6b7280;
+                            horizontal-alignment: right;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: @linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+
+                        Text {
+                            text: "👤";
+                            font-size: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => { root.logout(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Main Content Area
+        Rectangle {
+            background: @linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+
+            ScrollView {
+                VerticalBox {
+                    padding: 32px;
+                    spacing: 32px;
+                    alignment: start;
+
+                    // Login/Signup Screen
+                    if !is-logged-in: Rectangle {
+                        border-radius: 24px;
+                        background: white;
+                        drop-shadow-color: rgba(0, 0, 0, 0.1);
+                        drop-shadow-blur: 32px;
+                        drop-shadow-offset-y: 16px;
+
+                        HorizontalBox {
+                            padding: 0px;
+                            spacing: 0px;
+
+                            // Left Panel - Branding
+                            Rectangle {
+                                width: 500px;
+                                background: @linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                                border-top-left-radius: 24px;
+                                border-bottom-left-radius: 24px;
+
+                                VerticalBox {
+                                    padding: 48px;
+                                    spacing: 24px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "🛡️";
+                                        font-size: 72px;
+                                    }
+
+                                    Text {
+                                        text: "Clean Slate Pro";
+                                        font-size: 32px;
+                                        font-weight: 700;
+                                        color: white;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: "Professional Data Wiping Platform\nSecure • Compliant • Certified";
+                                        font-size: 16px;
+                                        color: rgba(255, 255, 255, 0.9);
+                                        horizontal-alignment: center;
+                                    }
+
+                                    VerticalBox {
+                                        spacing: 16px;
+
+                                        HorizontalBox {
+                                            spacing: 12px;
+                                            alignment: start;
+
+                                            Text {
+                                                text: "✓";
+                                                font-size: 16px;
+                                                font-weight: 700;
+                                                color: #10b981;
+                                            }
+
+                                            Text {
+                                                text: "NIST 800-88 Compliance";
+                                                font-size: 14px;
+                                                color: rgba(255, 255, 255, 0.9);
+                                            }
+                                        }
+
+                                        HorizontalBox {
+                                            spacing: 12px;
+                                            alignment: start;
+
+                                            Text {
+                                                text: "✓";
+                                                font-size: 16px;
+                                                font-weight: 700;
+                                                color: #10b981;
+                                            }
+
+                                            Text {
+                                                text: "Military-Grade Security";
+                                                font-size: 14px;
+                                                color: rgba(255, 255, 255, 0.9);
+                                            }
+                                        }
+
+                                        HorizontalBox {
+                                            spacing: 12px;
+                                            alignment: start;
+
+                                            Text {
+                                                text: "✓";
+                                                font-size: 16px;
+                                                font-weight: 700;
+                                                color: #10b981;
+                                            }
+
+                                            Text {
+                                                text: "Audit Trail & Certificates";
+                                                font-size: 14px;
+                                                color: rgba(255, 255, 255, 0.9);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Right Panel - Forms
+                            VerticalBox {
+                                width: 500px;
+                                padding: 48px;
+                                spacing: 32px;
+
+                                // Login Form
+                                if !show-signup: VerticalBox {
+                                    spacing: 24px;
+
+                                    Text {
+                                        text: "Welcome Back";
+                                        font-size: 28px;
+                                        font-weight: 700;
+                                        color: #1f2937;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: "Sign in to your account";
+                                        font-size: 16px;
+                                        color: #6b7280;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    if login-error != "": Rectangle {
+                                        height: 48px;
+                                        border-radius: 8px;
+                                        background: #fef2f2;
+                                        border-color: #fecaca;
+                                        border-width: 1px;
+
+                                        Text {
+                                            text: login-error;
+                                            font-size: 14px;
+                                            color: #dc2626;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+
+                                    VerticalBox {
+                                        spacing: 16px;
+
+                                        login-username := LineEdit {
+                                            placeholder-text: "Username or Email";
+                                            font-size: 16px;
+                                        }
+
+                                        login-password := LineEdit {
+                                            placeholder-text: "Password";
+                                            input-type: password;
+                                            font-size: 16px;
+                                        }
+                                    }
+
+                                    ModernButton {
+                                        text: "Sign In";
+                                        bg-color: #4f46e5;
+                                        hover-color: #3730a3;
+                                        clicked => {
+                                            root.login(login-username.text, login-password.text);
+                                        }
+                                    }
+
+                                    HorizontalBox {
+                                        spacing: 8px;
+                                        alignment: center;
+
+                                        Text {
+                                            text: "Don't have an account?";
+                                            font-size: 14px;
+                                            color: #6b7280;
+                                        }
+
+                                        Rectangle {
+                                            Text {
+                                                text: "Sign up";
+                                                font-size: 14px;
+                                                font-weight: 600;
+                                                color: #4f46e5;
+                                            }
+
+                                            TouchArea {
+                                                clicked => { root.show-signup = true; }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Signup Form
+                                if show-signup: VerticalBox {
+                                    spacing: 24px;
+
+                                    Text {
+                                        text: "Create Account";
+                                        font-size: 28px;
+                                        font-weight: 700;
+                                        color: #1f2937;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: "Join Clean Slate Pro today";
+                                        font-size: 16px;
+                                        color: #6b7280;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    if signup-error != "": Rectangle {
+                                        height: 48px;
+                                        border-radius: 8px;
+                                        background: #fef2f2;
+                                        border-color: #fecaca;
+                                        border-width: 1px;
+
+                                        Text {
+                                            text: signup-error;
+                                            font-size: 14px;
+                                            color: #dc2626;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+
+                                    VerticalBox {
+                                        spacing: 16px;
+
+                                        signup-username := LineEdit {
+                                            placeholder-text: "Username";
+                                            font-size: 16px;
+                                        }
+
+                                        signup-email := LineEdit {
+                                            placeholder-text: "Email Address";
+                                            font-size: 16px;
+                                        }
+
+                                        signup-password := LineEdit {
+                                            placeholder-text: "Password (8+ characters)";
+                                            input-type: password;
+                                            font-size: 16px;
+                                        }
+
+                                        subscription-key := LineEdit {
+                                            placeholder-text: "Subscription Key (Optional)";
+                                            font-size: 16px;
+                                        }
+                                    }
+
+                                    ModernButton {
+                                        text: "Create Account";
+                                        bg-color: #10b981;
+                                        hover-color: #059669;
+                                        clicked => {
+                                            root.signup(signup-username.text, signup-email.text, signup-password.text);
+                                        }
+                                    }
+
+                                    HorizontalBox {
+                                        spacing: 8px;
+                                        alignment: center;
+
+                                        Text {
+                                            text: "Already have an account?";
+                                            font-size: 14px;
+                                            color: #6b7280;
+                                        }
+
+                                        Rectangle {
+                                            Text {
+                                                text: "Sign in";
+                                                font-size: 14px;
+                                                font-weight: 600;
+                                                color: #4f46e5;
+                                            }
+
+                                            TouchArea {
+                                                clicked => { root.show-signup = false; }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Dashboard
+                    if is-logged-in && !show-devices && !show-wiping && !show-settings: VerticalBox {
+                        spacing: 32px;
+
+                        // Welcome Section
+                        VerticalBox {
+                            spacing: 16px;
+
+                            Text {
+                                text: "Welcome back, " + current-user.username + "! 👋";
+                                font-size: 32px;
+                                font-weight: 700;
+                                color: #1f2937;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Your " + current-user.subscription-type + " subscription is active until " + current-user.subscription-expires;
+                                font-size: 16px;
+                                color: #6b7280;
+                                horizontal-alignment: center;
+                            }
+                        }
+
+                        // Quick Stats
+                        HorizontalBox {
+                            spacing: 24px;
+                            alignment: center;
+
+                            GradientCard {
+                                title: "Total Devices";
+                                subtitle: devices.length + " connected";
+                                start-color: #3b82f6;
+                                end-color: #1d4ed8;
+                            }
+
+                            GradientCard {
+                                title: "Subscription";
+                                subtitle: current-user.subscription-type + " Plan";
+                                start-color: #10b981;
+                                end-color: #047857;
+                            }
+
+                            GradientCard {
+                                title: "Device Limit";
+                                subtitle: current-user.devices-limit + " devices max";
+                                start-color: #f59e0b;
+                                end-color: #d97706;
+                            }
+                        }
+
+                        // Quick Actions
+                        VerticalBox {
+                            spacing: 16px;
+
+                            Text {
+                                text: "Quick Actions";
+                                font-size: 24px;
+                                font-weight: 700;
+                                color: #1f2937;
+                            }
+
+                            HorizontalBox {
+                                spacing: 16px;
+                                alignment: center;
+
+                                ModernButton {
+                                    text: "🔍 Scan Devices";
+                                    bg-color: #4f46e5;
+                                    hover-color: #3730a3;
+                                    clicked => {
+                                        root.show-devices = true;
+                                        root.load-devices();
+                                    }
+                                }
+
+                                ModernButton {
+                                    text: "📊 View Reports";
+                                    bg-color: #8b5cf6;
+                                    hover-color: #7c3aed;
+                                }
+
+                                ModernButton {
+                                    text: "⚙️ Settings";
+                                    bg-color: #6b7280;
+                                    hover-color: #4b5563;
+                                    clicked => {
+                                        root.show-settings = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Device Management
+                    if show-devices && !show-wiping: VerticalBox {
+                        spacing: 24px;
+
+                        // Header with Controls
+                        HorizontalBox {
+                            spacing: 24px;
+                            alignment: space-between;
+
+                            VerticalBox {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "Device Management";
+                                    font-size: 28px;
+                                    font-weight: 700;
+                                    color: #1f2937;
+                                }
+
+                                Text {
+                                    text: devices.length + " devices found • " + filtered-devices.length + " shown";
+                                    font-size: 14px;
+                                    color: #6b7280;
+                                }
+                            }
+
+                            HorizontalBox {
+                                spacing: 16px;
+                                alignment: end;
+
+                                ModernButton {
+                                    text: "🔄 Refresh";
+                                    bg-color: #10b981;
+                                    hover-color: #059669;
+                                    clicked => { root.refresh-devices(); }
+                                }
+
+                                ModernButton {
+                                    text: "← Dashboard";
+                                    bg-color: #6b7280;
+                                    hover-color: #4b5563;
+                                    clicked => {
+                                        root.show-devices = false;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Search and Filter Bar
+                        Rectangle {
+                            height: 80px;
+                            border-radius: 12px;
+                            background: white;
+                            drop-shadow-color: rgba(0, 0, 0, 0.05);
+                            drop-shadow-blur: 8px;
+                            drop-shadow-offset-y: 2px;
+
+                            HorizontalBox {
+                                padding: 20px;
+                                spacing: 20px;
+                                alignment: space-between;
+
+                                // Search
+                                HorizontalBox {
+                                    spacing: 12px;
+                                    alignment: start;
+
+                                    Text {
+                                        text: "🔍";
+                                        font-size: 20px;
+                                        vertical-alignment: center;
+                                    }
+
+                                    search-input := LineEdit {
+                                        placeholder-text: "Search devices...";
+                                        font-size: 16px;
+                                        width: 250px;
+                                        text: search-query;
+                                        edited(text) => {
+                                            root.search-query = text;
+                                            root.search-devices(text);
+                                        }
+                                    }
+                                }
+
+                                // Filter and View Mode
+                                HorizontalBox {
+                                    spacing: 16px;
+                                    alignment: end;
+
+                                    HorizontalBox {
+                                        spacing: 8px;
+                                        alignment: center;
+
+                                        Text {
+                                            text: "Filter:";
+                                            font-size: 14px;
+                                            color: #6b7280;
+                                            vertical-alignment: center;
+                                        }
+
+                                        ComboBox {
+                                            model: ["All", "SSD", "HDD", "USB", "System Only"];
+                                            current-value: device-filter;
+                                            selected(value) => {
+                                                root.device-filter = value;
+                                                root.filter-devices(value);
+                                            }
+                                        }
+                                    }
+
+                                    HorizontalBox {
+                                        spacing: 4px;
+
+                                        Rectangle {
+                                            width: 36px;
+                                            height: 36px;
+                                            border-radius: 8px;
+                                            background: device-view-mode == ViewMode.list ? #4f46e5 : #f3f4f6;
+
+                                            Text {
+                                                text: "☰";
+                                                font-size: 16px;
+                                                color: device-view-mode == ViewMode.list ? white : #6b7280;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+
+                                            TouchArea {
+                                                clicked => {
+                                                    root.device-view-mode = ViewMode.list;
+                                                    root.change-view-mode(ViewMode.list);
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            width: 36px;
+                                            height: 36px;
+                                            border-radius: 8px;
+                                            background: device-view-mode == ViewMode.grid ? #4f46e5 : #f3f4f6;
+
+                                            Text {
+                                                text: "⊞";
+                                                font-size: 16px;
+                                                color: device-view-mode == ViewMode.grid ? white : #6b7280;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+
+                                            TouchArea {
+                                                clicked => {
+                                                    root.device-view-mode = ViewMode.grid;
+                                                    root.change-view-mode(ViewMode.grid);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Device List/Grid
+                        Rectangle {
+                            border-radius: 24px;
+                            background: @radial-gradient(circle, #e0e7ff 0%, #6366f1 100%);
+                            drop-shadow-color: #6366f1;
+                            drop-shadow-blur: 24px;
+                            drop-shadow-offset-y: 8px;
+                            height: 520px;
+                            width: 100%;
+                            border-color: #6366f1;
+                            border-width: 2px;
+
+                            ScrollView {
+                                VerticalBox {
+                                    padding: 32px;
+                                    spacing: 20px;
+
+                                    for device[index] in filtered-devices: DeviceCard {
+                                        device: {
+                                            id: device.id,
+                                            name: device.name,
+                                            type_: device.type_,
+                                            size: device.size,
+                                            health: device.health,
+                                            temperature: device.temperature,
+                                            selected: index == root.selected-device-index,
+                                            is_system: device.is_system,
+                                        };
+                                        view-mode: device-view-mode;
+
+                                        device-clicked => {
+                                            root.selected-device-index = index;
+                                            root.show-confirm-dialog = true;
+                                        }
+
+                                        selection-changed(selected) => {
+                                            // Only allow one device to be selected at a time
+                                            root.device-selected(index, selected);
+                                        }
+                                    }
+                    // Confirmation Dialog for Wipe
+                    if show-confirm-dialog && selected-device-index >= 0: Rectangle {
+                        width: 900px;
+                        height: 180px;
+                        border-radius: 24px;
+                        background: @linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+                        border-color: #dc2626;
+                        border-width: 3px;
+                        drop-shadow-color: #dc2626;
+                        drop-shadow-blur: 24px;
+                        z: 100;
+
+                        VerticalBox {
+                            padding: 32px;
+                            spacing: 18px;
+                            alignment: center;
+                            HorizontalBox {
+                                spacing: 16px;
+                                alignment: center;
+                                Rectangle {
+                                    width: 48px;
+                                    height: 48px;
+                                    border-radius: 24px;
+                                    background: #dc2626;
+                                    HorizontalBox {
+                                        alignment: center;
+                                        Text {
+                                            text: "⚠️";
+                                            font-size: 32px;
+                                            font-weight: 900;
+                                            color: white;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text: wipe-warning-stage == 0 ? "Critical Warning: This action will permanently erase ALL data on the selected device. This cannot be undone!" :
+                                          wipe-warning-stage == 1 ? "Backup Reminder: Please ensure you have backed up any important files before continuing. Data will be lost forever." :
+                                          "Final Warning: This process is IRREVERSIBLE. Are you absolutely sure you want to proceed?";
+                                    font-size: 13px;
+                                    font-weight: 900;
+                                    color: #dc2626;
+                                    horizontal-alignment: left;
+                                }
+                            }
+                            HorizontalBox {
+                                spacing: 24px;
+                                alignment: center;
+                                ModernButton {
+                                    text: "Cancel";
+                                    bg-color: #6b7280;
+                                    hover-color: #4b5563;
+                                    clicked => {
+                                        show-confirm-dialog = false;
+                                        selected-device-index = -1;
+                                        wipe-warning-stage = 0;
+                                    }
+                                }
+                                if wipe-warning-stage < 2: ModernButton {
+                                    text: "Continue";
+                                    bg-color: wipe-warning-stage == 0 ? #f59e0b : #b91c1c;
+                                    hover-color: wipe-warning-stage == 0 ? #d97706 : #991b1b;
+                                    clicked => {
+                                        wipe-warning-stage += 1;
+                                    }
+                                }
+                                if wipe-warning-stage == 2: ModernButton {
+                                    text: "Wipe Data";
+                                    bg-color: #dc2626;
+                                    hover-color: #b91c1c;
+                                    clicked => {
+                                        show-confirm-dialog = false;
+                                        show-wiping = true;
+                                        start-wiping();
+                                        confirm-wipe(selected-device-index);
+                                        wipe-warning-stage = 0;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                                    if filtered-devices.length == 0: Rectangle {
+                                        height: 200px;
+
+                                        VerticalBox {
+                                            spacing: 20px;
+                                            alignment: center;
+
+                                            Text {
+                                                text: "🔍";
+                                                font-size: 56px;
+                                                font-family: "Segoe UI Emoji";
+                                                horizontal-alignment: center;
+                                            }
+
+                                            Text {
+                                                text: "No devices found";
+                                                font-size: 22px;
+                                                font-weight: 800;
+                                                // font-family removed (not supported in Slint)
+                                                color: #312e81;
+                                                horizontal-alignment: center;
+                                            }
+
+                                            Text {
+                                                text: "Try adjusting your search or filter criteria";
+                                                font-size: 16px;
+                                                color: #6366f1;
+                                                horizontal-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                    }
+
+                    // Wiping Progress
+                    if show-wiping: Rectangle {
+                        border-radius: 24px;
+                        background: white;
+                        drop-shadow-color: rgba(0, 0, 0, 0.1);
+                        drop-shadow-blur: 32px;
+                        drop-shadow-offset-y: 16px;
+
+                        VerticalBox {
+                            padding: 48px;
+                            spacing: 32px;
+                            alignment: center;
+
+                            // Wiping Animation
+                            Rectangle {
+                                width: 120px;
+                                height: 120px;
+                                border-radius: 60px;
+                                background: @linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+
+                                Text {
+                                    text: "🔄";
+                                    font-size: 48px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    color: white;
+                                }
+                            }
+
+                            Text {
+                                text: "Secure Wiping in Progress";
+                                font-size: 28px;
+                                font-weight: 700;
+                                color: #1f2937;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Please do not disconnect devices or close the application";
+                                font-size: 16px;
+                                color: #6b7280;
+                                horizontal-alignment: center;
+                            }
+
+                            // Enhanced Progress Bar
+                            VerticalBox {
+                                spacing: 16px;
+
+                                Rectangle {
+                                    height: 12px;
+                                    width: 400px;
+                                    border-radius: 6px;
+                                    background: #f3f4f6;
+
+                                    Rectangle {
+                                        width: parent.width * (wiping-progress / 100.0);
+                                        height: parent.height;
+                                        border-radius: parent.border-radius;
+                                        background: @linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+
+                                        animate width { duration: 500ms; easing: ease-out; }
+                                    }
+                                }
+
+                                HorizontalBox {
+                                    spacing: 16px;
+                                    alignment: space-between;
+
+                                    Text {
+                                        text: wiping-progress + "% Complete";
+                                        font-size: 18px;
+                                        font-weight: 600;
+                                        color: #1f2937;
+                                    }
+
+                                    Text {
+                                        text: "ETA: " + (100 - wiping-progress) + "m";
+                                        font-size: 14px;
+                                        color: #6b7280;
+                                    }
+                                }
+                            }
+
+                            // Status Messages
+                            Rectangle {
+                                width: 500px;
+                                height: 80px;
+                                border-radius: 12px;
+                                background: #f8fafc;
+                                border-color: #e2e8f0;
+                                border-width: 1px;
+
+                                VerticalBox {
+                                    padding: 20px;
+                                    spacing: 8px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "Current Operation:";
+                                        font-size: 14px;
+                                        color: #6b7280;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: wiping-status;
+                                        font-size: 16px;
+                                        font-weight: 600;
+                                        color: #1f2937;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                            }
+
+                            // Live Stats
+                            HorizontalBox {
+                                spacing: 32px;
+                                alignment: center;
+
+                                VerticalBox {
+                                    spacing: 8px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "2";
+                                        font-size: 24px;
+                                        font-weight: 700;
+                                        color: #4f46e5;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: "Devices";
+                                        font-size: 14px;
+                                        color: #6b7280;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+
+                                VerticalBox {
+                                    spacing: 8px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "3/7";
+                                        font-size: 24px;
+                                        font-weight: 700;
+                                        color: #10b981;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: "Passes";
+                                        font-size: 14px;
+                                        color: #6b7280;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+
+                                VerticalBox {
+                                    spacing: 8px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "1.2 TB";
+                                        font-size: 24px;
+                                        font-weight: 700;
+                                        color: #f59e0b;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: "Data Size";
+                                        font-size: 14px;
+                                        color: #6b7280;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                            }
+
+                            if wiping-progress == 100: Rectangle {
+                                width: 400px;
+                                height: 60px;
+                                border-radius: 12px;
+                                background: #dcfce7;
+                                border-color: #bbf7d0;
+                                border-width: 2px;
+
+                                HorizontalBox {
+                                    spacing: 12px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "✅";
+                                        font-size: 24px;
+                                    }
+
+                                    Text {
+                                        text: "Wiping completed successfully! Certificate generated.";
+                                        font-size: 16px;
+                                        font-weight: 600;
+                                        color: #166534;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Settings Panel
+                    if show-settings: Rectangle {
+                        border-radius: 32px;
+                        background: @radial-gradient(circle, #e0e7ff 0%, #6366f1 100%);
+                        drop-shadow-color: #6366f1;
+                        drop-shadow-blur: 40px;
+                        drop-shadow-offset-y: 20px;
+
+                        VerticalBox {
+                            padding: 56px;
+                            spacing: 40px;
+
+                            // Header
+                            HorizontalBox {
+                                spacing: 32px;
+                                alignment: space-between;
+
+                                Text {
+                                    text: "⚙️ Settings & Preferences";
+                                    font-size: 32px;
+                                    font-weight: 900;
+                                    color: #312e81;
+                                }
+
+                                ModernButton {
+                                    text: "← Back";
+                                    bg-color: #6366f1;
+                                    hover-color: #4f46e5;
+                                    clicked => {
+                                        root.show-settings = false;
+                                    }
+                                }
+                            }
+
+                            // Settings Tabs
+                            TabWidget {
+                                // Account Tab
+                                Tab {
+                                    title: "Account";
+
+                                    VerticalBox {
+                                        spacing: 32px;
+                                        padding: 32px;
+
+                                        // Profile Section
+                                        VerticalBox {
+                                            spacing: 16px;
+
+                                            Text {
+                                                text: "Profile Information";
+                                                font-size: 20px;
+                                                font-weight: 600;
+                                                color: #1f2937;
+                                            }
+
+                                            HorizontalBox {
+                                                spacing: 24px;
+
+                                                VerticalBox {
+                                                    spacing: 12px;
+
+                                                    Text {
+                                                        text: "Username:";
+                                                        font-size: 14px;
+                                                        color: #6b7280;
+                                                    }
+
+                                                    LineEdit {
+                                                        text: current-user.username;
+                                                        font-size: 16px;
+                                                    }
+                                                }
+
+                                                VerticalBox {
+                                                    spacing: 12px;
+
+                                                    Text {
+                                                        text: "Email:";
+                                                        font-size: 14px;
+                                                        color: #6b7280;
+                                                    }
+
+                                                    LineEdit {
+                                                        text: current-user.email;
+                                                        font-size: 16px;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Subscription Section
+                                        VerticalBox {
+                                            spacing: 16px;
+
+                                            Text {
+                                                text: "Subscription Details";
+                                                font-size: 20px;
+                                                font-weight: 600;
+                                                color: #1f2937;
+                                            }
+
+                                            Rectangle {
+                                                height: 120px;
+                                                border-radius: 12px;
+                                                background: @linear-gradient(135deg, #10b981 0%, #059669 100%);
+
+                                                HorizontalBox {
+                                                    padding: 24px;
+                                                    spacing: 24px;
+                                                    alignment: space-between;
+
+                                                    VerticalBox {
+                                                        spacing: 8px;
+
+                                                        Text {
+                                                            text: current-user.subscription-type + " Plan";
+                                                            font-size: 20px;
+                                                            font-weight: 700;
+                                                            color: white;
+                                                        }
+
+                                                        Text {
+                                                            text: "Expires: " + current-user.subscription-expires;
+                                                            font-size: 14px;
+                                                            color: rgba(255, 255, 255, 0.8);
+                                                        }
+
+                                                        Text {
+                                                            text: "Device Limit: " + current-user.devices-limit;
+                                                            font-size: 14px;
+                                                            color: rgba(255, 255, 255, 0.8);
+                                                        }
+                                                    }
+
+                                                    ModernButton {
+                                                        text: "Upgrade";
+                                                        bg-color: rgba(255, 255, 255, 0.2);
+                                                        hover-color: rgba(255, 255, 255, 0.3);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Security Tab
+                                Tab {
+                                    title: "Security";
+
+                                    VerticalBox {
+                                        spacing: 24px;
+                                        padding: 24px;
+
+                                        Text {
+                                            text: "🔒 Security Settings";
+                                            font-size: 24px;
+                                            font-weight: 800;
+                                            color: #4f46e5;
+                                        }
+
+                                        VerticalBox {
+                                            spacing: 24px;
+
+                                            // Card 1: Password Confirmation
+                                            Rectangle {
+                                                border-radius: 18px;
+                                                background: @linear-gradient(135deg, #fee2e2 0%, #fca5a5 100%);
+                                                border-color: #ef4444;
+                                                border-width: 2px;
+                                                drop-shadow-color: #ef4444;
+                                                drop-shadow-blur: 8px;
+
+                                                HorizontalBox {
+                                                    padding: 20px;
+                                                    spacing: 20px;
+                                                    alignment: space-between;
+
+                                                    Text {
+                                                        text: "🔑 Require password confirmation for wiping";
+                                                        font-size: 18px;
+                                                        font-weight: 700;
+                                                        color: #b91c1c;
+                                                    }
+
+                                                    CheckBox {
+                                                        checked: true;
+                                                    }
+                                                }
+                                            }
+
+                                            // Separator
+                                            Rectangle {
+                                                height: 8px;
+                                                background: transparent;
+                                            }
+
+                                            // Card 2: Audit Logs
+                                            Rectangle {
+                                                border-radius: 18px;
+                                                background: @linear-gradient(135deg, #d1fae5 0%, #6ee7b7 100%);
+                                                border-color: #10b981;
+                                                border-width: 2px;
+                                                drop-shadow-color: #10b981;
+                                                drop-shadow-blur: 8px;
+
+                                                HorizontalBox {
+                                                    padding: 20px;
+                                                    spacing: 20px;
+                                                    alignment: space-between;
+
+                                                    Text {
+                                                        text: "📝 Generate audit logs";
+                                                        font-size: 18px;
+                                                        font-weight: 700;
+                                                        color: #047857;
+                                                    }
+
+                                                    CheckBox {
+                                                        checked: true;
+                                                    }
+                                                }
+                                            }
+
+                                            // Separator
+                                            Rectangle {
+                                                height: 8px;
+                                                background: transparent;
+                                            }
+
+                                            // Card 3: Auto-lock
+                                            Rectangle {
+                                                border-radius: 18px;
+                                                background: @linear-gradient(135deg, #e0e7ff 0%, #6366f1 100%);
+                                                border-color: #6366f1;
+                                                border-width: 2px;
+                                                drop-shadow-color: #6366f1;
+                                                drop-shadow-blur: 8px;
+
+                                                HorizontalBox {
+                                                    padding: 20px;
+                                                    spacing: 20px;
+                                                    alignment: space-between;
+
+                                                    Text {
+                                                        text: "🕒 Auto-lock after inactivity";
+                                                        font-size: 18px;
+                                                        font-weight: 700;
+                                                        color: #312e81;
+                                                    }
+
+                                                    CheckBox {
+                                                        checked: false;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Wiping Tab
+                                Tab {
+                                    title: "Wiping Options";
+
+                                    VerticalBox {
+                                        spacing: 24px;
+                                        padding: 24px;
+
+                                        Text {
+                                            text: "Default Wiping Settings";
+                                            font-size: 20px;
+                                            font-weight: 600;
+                                            color: #1f2937;
+                                        }
+
+                                        VerticalBox {
+                                            spacing: 16px;
+
+                                            HorizontalBox {
+                                                spacing: 16px;
+                                                alignment: space-between;
+
+                                                Text {
+                                                    text: "Default wiping method:";
+                                                    font-size: 16px;
+                                                    color: #1f2937;
+                                                }
+
+                                                ComboBox {
+                                                    model: ["DoD 5220.22-M", "NIST 800-88", "Gutmann", "Random"];
+                                                    current-value: "NIST 800-88";
+                                                }
+                                            }
+
+                                            HorizontalBox {
+                                                spacing: 16px;
+                                                alignment: space-between;
+
+                                                Text {
+                                                    text: "Number of passes:";
+                                                    font-size: 16px;
+                                                    color: #1f2937;
+                                                }
+
+                                                ComboBox {
+                                                    model: ["3", "7", "35"];
+                                                    current-value: "7";
+                                                }
+                                            }
+
+                                            HorizontalBox {
+                                                spacing: 16px;
+                                                alignment: space-between;
+
+                                                Text {
+                                                    text: "Verification after wipe:";
+                                                    font-size: 16px;
+                                                    color: #1f2937;
+                                                }
+
+                                                CheckBox {
+                                                    checked: true;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
