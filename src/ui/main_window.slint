@@ -242,6 +242,7 @@ component DeviceCard {
 }
 
 export component MainWindow inherits Window {
+    in-out property <bool> show-report: false;
     title: "Clean Slate Pro - Advanced Data Wiping Platform";
     width: 1200px;
     height: 600px;
@@ -814,6 +815,9 @@ export component MainWindow inherits Window {
                                     text: "📊 View Reports";
                                     bg-color: #8b5cf6;
                                     hover-color: #7c3aed;
+                                    clicked => {
+                                        root.show-report = true;
+                                    }
                                 }
 
                                 ModernButton {
@@ -829,7 +833,45 @@ export component MainWindow inherits Window {
                     }
 
                     // Device Management
-                    if show-devices && !show-wiping: VerticalBox {
+                    if show-report: Rectangle {
+                        border-radius: 24px;
+                        background: @radial-gradient(circle, #e0e7ff 0%, #6366f1 100%);
+                        drop-shadow-color: #6366f1;
+                        drop-shadow-blur: 24px;
+                        drop-shadow-offset-y: 8px;
+                        height: 520px;
+                        width: 100%;
+                        border-color: #6366f1;
+                        border-width: 2px;
+                        VerticalBox {
+                            padding: 48px;
+                            spacing: 32px;
+                            alignment: center;
+                            Text {
+                                text: "Device Wipe Report";
+                                font-size: 32px;
+                                font-weight: 900;
+                                color: #312e81;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: "Here you can view the details and certificate of completed wipes.";
+                                font-size: 16px;
+                                color: #6b7280;
+                                horizontal-alignment: center;
+                            }
+                            // Add more report details here as needed
+                            ModernButton {
+                                text: "← Back to Dashboard";
+                                bg-color: #6366f1;
+                                hover-color: #4f46e5;
+                                clicked => {
+                                    root.show-report = false;
+                                }
+                            }
+                        }
+                    }
+                    if show-devices && !show-wiping && !show-report: VerticalBox {
                         spacing: 24px;
 
                         // Header with Controls
@@ -1032,8 +1074,8 @@ export component MainWindow inherits Window {
                                     }
                     // Confirmation Dialog for Wipe
                     if show-confirm-dialog && selected-device-index >= 0: Rectangle {
-                        width: 900px;
-                        height: 180px;
+                        width: 700px;
+                        height: 160px;
                         border-radius: 24px;
                         background: @linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
                         border-color: #dc2626;
@@ -1070,10 +1112,10 @@ export component MainWindow inherits Window {
                                     text: wipe-warning-stage == 0 ? "Critical Warning: This action will permanently erase ALL data on the selected device. This cannot be undone!" :
                                           wipe-warning-stage == 1 ? "Backup Reminder: Please ensure you have backed up any important files before continuing. Data will be lost forever." :
                                           "Final Warning: This process is IRREVERSIBLE. Are you absolutely sure you want to proceed?";
-                                    font-size: 13px;
+                                    font-size: 9px;
                                     font-weight: 900;
                                     color: #dc2626;
-                                    horizontal-alignment: left;
+                                    horizontal-alignment: center;
                                 }
                             }
                             HorizontalBox {
@@ -1162,6 +1204,15 @@ export component MainWindow inherits Window {
                             padding: 48px;
                             spacing: 32px;
                             alignment: center;
+                            ModernButton {
+                                text: "← Back to Dashboard";
+                                bg-color: #6366f1;
+                                hover-color: #4f46e5;
+                                clicked => {
+                                    show-wiping = false;
+                                    // Optionally reset progress or other state here
+                                }
+                            }
 
                             // Wiping Animation
                             Rectangle {
@@ -1199,17 +1250,20 @@ export component MainWindow inherits Window {
                                 spacing: 16px;
 
                                 Rectangle {
-                                    height: 12px;
+                                    height: 18px;
                                     width: 400px;
-                                    border-radius: 6px;
+                                    border-radius: 9px;
                                     background: #f3f4f6;
+                                    border-color: #6366f1;
+                                    border-width: 2px;
 
                                     Rectangle {
                                         width: parent.width * (wiping-progress / 100.0);
                                         height: parent.height;
                                         border-radius: parent.border-radius;
-                                        background: @linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
-
+                                        background: @linear-gradient(90deg, #22d3ee 0%, #6366f1 50%, #7c3aed 100%);
+                                        drop-shadow-color: #6366f1;
+                                        drop-shadow-blur: 8px;
                                         animate width { duration: 500ms; easing: ease-out; }
                                     }
                                 }
@@ -1338,20 +1392,31 @@ export component MainWindow inherits Window {
                                 border-color: #bbf7d0;
                                 border-width: 2px;
 
-                                HorizontalBox {
-                                    spacing: 12px;
+                                VerticalBox {
+                                    spacing: 16px;
                                     alignment: center;
-
-                                    Text {
-                                        text: "✅";
-                                        font-size: 24px;
+                                    HorizontalBox {
+                                        spacing: 12px;
+                                        alignment: center;
+                                        Text {
+                                            text: "✅";
+                                            font-size: 24px;
+                                        }
+                                        Text {
+                                            text: "Wiping completed successfully! Certificate generated.";
+                                            font-size: 16px;
+                                            font-weight: 600;
+                                            color: #166534;
+                                        }
                                     }
-
-                                    Text {
-                                        text: "Wiping completed successfully! Certificate generated.";
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        color: #166534;
+                                    ModernButton {
+                                        text: "← Back to Dashboard";
+                                        bg-color: #6366f1;
+                                        hover-color: #4f46e5;
+                                        clicked => {
+                                            show-wiping = false;
+                                            // Optionally reset progress or other state here
+                                        }
                                     }
                                 }
                             }
